@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador de Escala 5x2 · VBS Gestão Contábil</title>
+<meta name="claude:search" content="Simulador interativo de escala 5x2 para pequenas empresas. A pessoa informa equipe, dias de funcionamento, cobertura mínima e salário, e vê a escala semanal com rodízio de folgas e o custo estimado da redução de jornada. Visual preto, branco e ocre, da VBS Gestão Contábil. Também chamado de calculadora de escala ou gerador de escala de folgas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#111;--ocre:#9A6F1E;--ocre2:#B8862B;--gold:#E4B552;--cream:#FBF5E6;--line:#E8E0CC;--ok:#2F7D4F;--bad:#B3392B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Montserrat',system-ui,sans-serif;color:var(--ink);background:#fff;line-height:1.45}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:radial-gradient(ellipse at 50% 120%,#F6E7C4 0%,#fff 65%);text-align:center;padding:44px 20px 34px;border-bottom:1px solid var(--line)}
+.kick{font-size:12px;letter-spacing:7px;color:var(--ocre);font-weight:700}
+header h1{font-family:'Playfair Display',serif;font-size:clamp(30px,6vw,52px);margin:8px 0 4px;letter-spacing:-1px}
+header h2{font-size:clamp(17px,3vw,22px);font-weight:600;color:#444;max-width:640px;margin:10px auto 0}
+header h2 b{color:var(--ocre)}
+.rule{width:64px;height:3px;background:var(--ocre2);margin:14px auto 0}
+</style>
+<header>
+  <div class="kick">S I M U L A D O R</div>
+  <h1>Escala 5x2</h1>
+  <div class="rule"></div>
+  <h2>Monte a escala da sua equipe e veja o <b>custo da nova jornada</b> em poucos minutos.</h2>
+</header>
+
+<style>
+main{max-width:1000px;margin:0 auto;padding:28px 16px 60px;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+body{overflow-x:hidden}
+.card{min-width:0;border:1px solid var(--line);border-radius:20px;padding:24px;background:#fff;box-shadow:0 14px 40px rgba(80,55,10,.07)}
+.card h3{font-family:'Playfair Display',serif;font-size:26px;margin-bottom:4px}
+.card .lead{color:#666;font-size:14px;margin-bottom:18px}
+.num{display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--gold);align-items:center;justify-content:center;font-size:14px;font-weight:800;margin-right:8px;vertical-align:middle;font-family:'Montserrat',sans-serif}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+label.f{display:block;font-size:13px;font-weight:700;color:#333}
+label.f small{display:block;font-weight:500;color:#777;margin-top:2px}
+input[type=number],select{width:100%;margin-top:6px;padding:12px 14px;border:1.5px solid #d9cfb5;border-radius:12px;font:600 17px 'Montserrat',sans-serif;background:#fffdf7;color:var(--ink)}
+input[type=number]:focus,select:focus{outline:3px solid rgba(184,134,43,.35);border-color:var(--ocre2)}
+.days{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.days label{cursor:pointer}
+.days input{position:absolute;opacity:0;pointer-events:none}
+.days span{display:inline-block;min-width:54px;text-align:center;padding:10px 12px;border-radius:12px;border:1.5px solid #d9cfb5;font-weight:700;font-size:14px;background:#fff}
+.days input:checked+span{background:var(--ink);color:var(--gold);border-color:var(--ink)}
+.days input:focus-visible+span{outline:3px solid rgba(184,134,43,.5)}
+</style>
+<main>
+
+<section class="card">
+  <h3><span class="num">1</span>Sua equipe</h3>
+  <p class="lead">Preencha com os dados da empresa. A escala se atualiza sozinha.</p>
+  <div class="grid">
+    <label class="f">Funcionários na escala<small>Quem trabalha no dia a dia</small>
+      <input type="number" id="nfunc" min="1" max="30" value="5" inputmode="numeric"></label>
+    <label class="f">Mínimo de pessoas por dia<small>Para a empresa funcionar bem</small>
+      <input type="number" id="minp" min="1" max="30" value="2" inputmode="numeric"></label>
+    <label class="f">Dias de funcionamento
+      <small>Toque nos dias em que a empresa abre</small>
+      <div class="days" id="daysBox"></div></label>
+  </div>
+</section>
+
+<style>
+.status{margin:0 0 16px;padding:14px 16px;border-radius:14px;font-weight:700;font-size:15px}
+.status.ok{background:#EAF5EE;color:var(--ok);border:1px solid #BFE0CB}
+.status.bad{background:#FBECE9;color:var(--bad);border:1px solid #F0C6BE}
+.weeks{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.weeks button{padding:9px 16px;border-radius:30px;border:1.5px solid #d9cfb5;background:#fff;font:700 13px 'Montserrat',sans-serif;cursor:pointer;color:#333}
+.weeks button[aria-pressed=true]{background:var(--ink);color:var(--gold);border-color:var(--ink)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.esc{border-collapse:separate;border-spacing:5px;width:100%;min-width:520px}
+table.esc th{font-size:12px;letter-spacing:2px;color:var(--ocre);padding:4px 0;font-weight:800}
+table.esc td.n{font-weight:700;font-size:14px;text-align:left;white-space:nowrap;padding-right:8px}
+td.c{height:44px;text-align:center;border-radius:10px;font-weight:800;font-size:15px}
+td.c.t{background:var(--cream);color:var(--ocre);border:1px solid var(--line)}
+td.c.f{background:var(--ink);color:var(--gold)}
+td.c.x{background:#eee;color:#999}
+tr.cov td{font-size:13px;font-weight:800;text-align:center;padding-top:8px}
+tr.cov td.n{color:#555}
+.pill{display:inline-block;padding:6px 0;width:100%;border-radius:10px}
+.pill.ok{background:#EAF5EE;color:var(--ok)}
+.pill.bad{background:#FBECE9;color:var(--bad)}
+.pill.x{color:#aaa}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;font-weight:600;color:#555;margin-top:12px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+</style>
+<section class="card">
+  <h3><span class="num">2</span>Escala semanal</h3>
+  <p class="lead">Cada pessoa tem 2 dias de folga, com rodízio ao longo do mês para dividir os fins de semana.</p>
+  <div id="status" class="status" role="status"></div>
+  <div class="weeks" id="weeks"></div>
+  <div class="tw"><table class="esc" id="tbl"></table></div>
+  <div class="legend"><span><i style="background:var(--cream);border:1px solid var(--line)"></i>T = trabalha</span><span><i style="background:var(--ink)"></i>F = folga</span><span><i style="background:#eee"></i>Empresa fechada</span></div>
+</section>
+
+<style>
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:20px}
+.kpi{border-radius:16px;padding:18px;background:var(--cream);border:1px solid var(--line)}
+.kpi.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+.kpi .k{font-size:12px;letter-spacing:1.5px;font-weight:700;color:var(--ocre)}
+.kpi.dark .k{color:var(--gold)}
+.kpi .v{font-size:28px;font-weight:800;margin-top:6px;letter-spacing:-1px}
+.kpi .d{font-size:13px;color:#666;margin-top:4px}
+.kpi.dark .d{color:#ccc}
+.aviso{margin-top:18px;padding:14px 16px;border-left:4px solid var(--ocre2);background:#FFFBF0;font-size:13px;color:#555;border-radius:0 12px 12px 0}
+</style>
+<section class="card">
+  <h3><span class="num">3</span>Quanto isso custa</h3>
+  <p class="lead">A jornada cai sem reduzir o salário. Veja o efeito na hora de trabalho e no custo de manter a empresa funcionando.</p>
+  <div class="grid">
+    <label class="f">Salário médio mensal (R$)<small>Por funcionário</small>
+      <input type="number" id="sal" min="0" step="50" value="2000" inputmode="decimal"></label>
+    <label class="f">Encargos sobre a folha (%)<small>Ajuste conforme o regime da empresa</small>
+      <input type="number" id="enc" min="0" max="120" value="30" inputmode="decimal"></label>
+    <label class="f">Jornada semanal nova<small>Fase atual e meta final</small>
+      <select id="jor"><option value="42">42 horas (fase atual)</option><option value="40">40 horas (meta final)</option></select></label>
+  </div>
+  <div class="res" id="res"></div>
+  <div class="aviso" id="aviso"></div>
+</section>
+
+<style>
+.cta{text-align:center;background:var(--ink);color:#fff;border-radius:24px;padding:36px 22px}
+.cta h3{font-family:'Playfair Display',serif;font-size:clamp(24px,4vw,34px)}
+.cta h3 em{font-style:normal;color:var(--gold)}
+.cta p{color:#ccc;margin:10px auto 22px;max-width:560px;font-size:15px}
+.btn{display:inline-block;background:var(--gold);color:var(--ink);text-decoration:none;font-weight:800;font-size:17px;padding:17px 34px;border-radius:50px;box-shadow:0 0 0 7px rgba(228,181,82,.25)}
+.foot{text-align:center;font-size:12px;letter-spacing:4px;color:var(--ocre);font-weight:700;padding:6px 0 0}
+.fine{text-align:center;font-size:12px;color:#888;max-width:700px;margin:0 auto}
+</style>
+<section class="cta">
+  <h3>Quer conferir a escala da <em>sua empresa</em>?</h3>
+  <p>A VBS valida a simulação com a convenção coletiva da sua categoria e ajusta a folha para você não ter surpresa.</p>
+  <a class="btn" id="wa" href="https://www.instagram.com/vbsgestaocontabil/" target="_blank" rel="noopener">FALAR COM A VBS →</a>
+</section>
+<p class="fine">Simulação de apoio, sem valor de parecer jurídico ou trabalhista. Convenções coletivas, atividades com regras próprias e acordos individuais podem alterar o resultado.</p>
+<div class="foot">VBS · GESTÃO CONTÁBIL</div>
+
+</main>
+
+<script>
+(function(){
+  // Para o botão abrir o WhatsApp da Vivi, preencha com DDI+DDD+número, só dígitos. Ex.: "5562999999999"
+  var WHATSAPP = "";
+  var MSG = "Oi! Usei o simulador de escala 5x2 e quero conferir a escala da minha empresa.";
+  if (WHATSAPP) {
+    var a = document.getElementById('wa');
+    a.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(MSG);
+  }
+
+  var DAYS = ['SEG','TER','QUA','QUI','SEX','SÁB','DOM'];
+  var $ = function(i){return document.getElementById(i)};
+  var brl = function(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})};
+  var pct = function(v){return v.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%'};
+  var week = 0;
+
+  var box = $('daysBox');
+  DAYS.forEach(function(d,i){
+    var l = document.createElement('label');
+    l.innerHTML = '<input type="checkbox" id="d'+i+'"'+(i<6?' checked':'')+'><span>'+d.charAt(0)+d.slice(1).toLowerCase()+'</span>';
+    box.appendChild(l);
+  });
+
+  function clampInt(el, lo, hi, def){
+    var v = parseInt(el.value,10);
+    if (isNaN(v)) v = def;
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function buildPatterns(n, open, m){
+    var closed = [], openIdx = [];
+    open.forEach(function(o,i){ (o?openIdx:closed).push(i); });
+    var need = Math.max(0, 2 - closed.length);
+    var cov = open.map(function(o){return o?n:0});
+    var pats = [];
+    for (var e=0;e<n;e++){
+      var cand = openIdx.slice().sort(function(a,b){
+        var da = cov[a]-m, db = cov[b]-m;
+        if (db!==da) return db-da;
+        return ((a-e)%7+7)%7 - ((b-e)%7+7)%7;
+      });
+      var offs = {};
+      closed.forEach(function(c){offs[c]=1});
+      cand.slice(0,Math.min(need,cand.length)).forEach(function(d){offs[d]=1; cov[d]--});
+      pats.push(offs);
+    }
+    return {pats:pats, cov:cov, closed:closed, openIdx:openIdx};
+  }
+
+  function render(){
+    var n = clampInt($('nfunc'),1,30,5);
+    var m = clampInt($('minp'),1,30,2);
+    var open = DAYS.map(function(_,i){return $('d'+i).checked});
+    var nOpen = open.filter(Boolean).length;
+
+    // 1) escala
+    var st = $('status');
+    if (!nOpen){
+      st.className='status bad'; st.textContent='Marque pelo menos um dia de funcionamento.';
+      $('tbl').innerHTML=''; $('weeks').innerHTML=''; renderCost(n); return;
+    }
+    var r = buildPatterns(n, open, m);
+    var short = r.openIdx.filter(function(d){return r.cov[d] < m});
+    var minStaff = Math.ceil(m*nOpen/5);
+    if (short.length){
+      var falta = Math.max(1, minStaff-n);
+      st.className='status bad';
+      st.textContent='Com '+n+' pessoa'+(n>1?'s':'')+' não dá para manter '+m+' por dia em '+nOpen+' dias. Faltam cerca de '+falta+' pessoa'+(falta>1?'s':'')+' (mínimo estimado: '+minStaff+').';
+    } else {
+      st.className='status ok';
+      st.textContent='Escala fechada: todos os dias abertos têm pelo menos '+m+' pessoa'+(m>1?'s':'')+' trabalhando.';
+    }
+
+    var wk = $('weeks'); wk.innerHTML='';
+    var weeksN = Math.min(4, n);
+    if (week >= weeksN) week = 0;
+    if (n > 1){
+      for (var k=0;k<4;k++){
+        var b = document.createElement('button');
+        b.type='button'; b.textContent='Semana '+(k+1);
+        b.setAttribute('aria-pressed', k===week?'true':'false');
+        (function(kk){ b.onclick=function(){week=kk; render();}; })(k);
+        wk.appendChild(b);
+      }
+    }
+    var html = '<tr><th></th>'+DAYS.map(function(d){return '<th>'+d+'</th>'}).join('')+'</tr>';
+    var wcov = [0,0,0,0,0,0,0];
+    for (var e=0;e<n;e++){
+      var p = r.pats[(e+week)%n];
+      html += '<tr><td class="n">Func. '+(e+1)+'</td>';
+      for (var d=0;d<7;d++){
+        if (!open[d]) { html += '<td class="c x">–</td>'; }
+        else if (p[d]) { html += '<td class="c f">F</td>'; }
+        else { html += '<td class="c t">T</td>'; wcov[d]++; }
+      }
+      html += '</tr>';
+    }
+    html += '<tr class="cov"><td class="n">Em serviço</td>';
+    for (var d=0;d<7;d++){
+      if (!open[d]) html += '<td><span class="pill x">fechado</span></td>';
+      else html += '<td><span class="pill '+(wcov[d]>=m?'ok':'bad')+'">'+wcov[d]+'</span></td>';
+    }
+    html += '</tr>';
+    $('tbl').innerHTML = html;
+
+    renderCost(n);
+  }
+
+  function renderCost(n){
+    var sal = parseFloat($('sal').value); if (isNaN(sal)||sal<0) sal=0;
+    var enc = parseFloat($('enc').value); if (isNaN(enc)||enc<0) enc=0;
+    var H = parseInt($('jor').value,10);
+    var fator = 1+enc/100;
+    var divOld = 44*5, divNew = H*5;           // 220h e 210h/200h mensais de referência
+    var hOld = sal/divOld, hNew = sal/divNew;
+    var lostWeek = 44-H;
+    var lostMonthEmp = lostWeek*52/12;          // horas/mês que cada pessoa deixa de trabalhar
+    var lostMonthTeam = lostMonthEmp*n;
+    var extra = lostMonthTeam*hNew*1.5*fator;   // cobrir com hora extra (50%)
+    var fte = lostMonthTeam/(H*52/12);          // equivalente a quantas pessoas
+    var hire = fte*sal*fator;                   // cobrir contratando
+    var folha = n*sal*fator;
+    var best = Math.min(extra,hire);
+
+    $('res').innerHTML =
+      kpi('VALOR DA HORA', brl(hNew), 'Antes: '+brl(hOld)+' (+'+pct((hNew/hOld-1)*100)+'). O salário é o mesmo, as horas são menos.') +
+      kpi('HORAS QUE SAEM DA EQUIPE', Math.round(lostMonthTeam).toLocaleString('pt-BR')+' h/mês', lostWeek+' h a menos por semana, por pessoa.') +
+      kpi('COBRIR COM HORA EXTRA', brl(extra), 'Por mês, com adicional de 50% e encargos.') +
+      kpi('COBRIR CONTRATANDO', brl(hire), 'Equivale a '+fte.toLocaleString('pt-BR',{maximumFractionDigits:1})+' pessoa'+(fte>=1.5?'s':'')+' a mais na equipe.') +
+      kpi('IMPACTO NA FOLHA', '+'+pct(folha?best/folha*100:0), 'Na opção mais barata ('+brl(best)+' por mês), sobre uma folha de '+brl(folha)+'.', true);
+
+    $('aviso').textContent = 'Se a empresa preferir reduzir o horário de funcionamento em vez de cobrir as horas, esse custo adicional não existe, mas a cobertura da escala acima muda. Valores são estimativas com base em 52 semanas por ano e no divisor de ' + divNew + ' horas mensais; confirme com a VBS antes de decidir.';
+  }
+  function kpi(k,v,d,dark){
+    return '<div class="kpi'+(dark?' dark':'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="d">'+d+'</div></div>';
+  }
+
+  document.querySelectorAll('input,select').forEach(function(el){
+    el.addEventListener('input', render); el.addEventListener('change', render);
+  });
+  render();
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
